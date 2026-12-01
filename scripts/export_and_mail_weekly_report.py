@@ -8,6 +8,7 @@
 """
 
 import os
+import re
 import sys
 import json
 import urllib.parse
@@ -121,5 +122,15 @@ if __name__ == "__main__":
         html = f.read()
 
     doc_id, doc_url = export_google_doc(title_arg, html)
-    email_body = f"您好，本週最新全球財經週報已整理完成！\n\n報告標題：{title_arg}\n線上閱讀連結：{doc_url}\n\n詳細內容請參閱 Google 文件或本專案筆記。"
+
+    # 若 HTML 內含摘要卡，自動萃取純文字摘要隨信附上
+    summary_match = re.search(r"<div\s+class=['\"]summary-card['\"]>(.*?)</div>", html, re.DOTALL)
+    summary_section = ""
+    if summary_match:
+        clean_summary = re.sub(r"<[^>]+>", "", summary_match.group(1))
+        clean_summary = re.sub(r"\s+", " ", clean_summary).strip()
+        if clean_summary:
+            summary_section = f"\n\n{clean_summary}"
+
+    email_body = f"您好，本週最新全球財經週報已整理完成！\n\n報告標題：{title_arg}\n線上閱讀連結：{doc_url}{summary_section}\n\n詳細內容請參閱 Google 文件或本專案筆記。"
     send_gmail_via_mail_app(recipient_arg, f"【全球財經週報】{title_arg}", email_body)
